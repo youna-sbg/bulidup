@@ -1102,6 +1102,8 @@ export const fa = {
   "Previous 50": "۵۰ مورد قبلی",
   "Next 50": "۵۰ مورد بعدی",
   "Use a unique, permanent code. Blank means missing. Mark unknown values explicitly.": "کدی یکتا و دائمی وارد کنید. خانه خالی به معنی نبود داده است. مقادیر نامشخص را علامت بزنید.",
+  "Fields marked * are required.": "فیلدهای علامت‌دار با * اجباری هستند.",
+  "Code format: uppercase Latin letters, numbers, dots, dashes or underscores; no spaces.": "قالب کد: حروف بزرگ لاتین، عدد، نقطه، خط تیره یا زیرخط؛ بدون فاصله.",
   "Unknown": "نامشخص",
   "Cancel": "انصراف",
   "Import": "ورود داده",

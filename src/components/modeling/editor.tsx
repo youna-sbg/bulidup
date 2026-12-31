@@ -19,7 +19,7 @@ export function Editor({org,entity,current,rows,finish,cancel}:Props) {
     } catch(e) {fail(message(e)); tr.notify("Review your input.","error");} finally {working(false);}
   }}>
     <h3>{current?tr.t("Edit record"):tr.t("New record")} · {tr.ui(entity.title)}</h3>
-    <p>{tr.t("Use a unique, permanent code. Blank means missing. Mark unknown values explicitly.")}</p>
+    <p>{tr.t("Fields marked * are required.")} {tr.t("Use a unique, permanent code. Blank means missing. Mark unknown values explicitly.")} {tr.t("Code format: uppercase Latin letters, numbers, dots, dashes or underscores; no spaces.")}</p>
     <div className="fields">{columns(entity).map(f=>{
       const value=values[f.id]??"";
       const update=(v:string)=>set({...values,[f.id]:v});

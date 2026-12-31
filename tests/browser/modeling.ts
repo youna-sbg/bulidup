@@ -9,6 +9,8 @@ export async function exerciseModel(page: Page) {
   const type = (kind:string)=>field("Record type").selectOption(kind);
   await type("category");
   await button("New record").click();
+  await button("Save record").click();
+  await expect(page.locator("small.validation").first()).toHaveText("Please complete this field.");
   await field("Code").fill("CAT");
   await field("Name").fill("Materials");
   await button("Save record").click();
