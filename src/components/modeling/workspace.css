@@ -1,0 +1,30 @@
+.modeling { overflow-wrap:anywhere; max-width:100% }
+.modeling h1 { font-size:clamp(28px,3vw,40px) }
+.modeling h3 { margin:12px 0 }
+.modeling .panel,.summary button { background:white; border:1px solid var(--line); border-radius:14px; padding:clamp(14px,2vw,26px) }
+.modeling .summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:24px 0 }
+.modeling button { color:var(--blue); font-weight:600; padding:10px 14px; border-radius:9px; display:inline-flex; align-items:center; gap:7px }
+.modeling button:hover { background:#e9f1ff }
+.modeling button:disabled { opacity:.6; cursor:progress }
+.modeling .summary button { display:block; text-align:left; color:var(--muted); font-weight:500; font-size:14px }
+.summary strong { display:block; color:var(--ink); font-size:26px; letter-spacing:-1px }
+.summary button:first-child { background:#1739a7; color:#e4eaff }
+.summary button:first-child strong { color:white }
+.modeling .solid { color:white; background:var(--blue); margin:8px 0 }
+.modeling .solid:hover { background:#1136b4 }
+.modeling input,.modeling select { border:1px solid #c9d2e0; color:var(--ink); background:white; padding:10px 12px; font:inherit; border-radius:8px; max-width:100% }
+.modeling input[type=file] { margin:16px 0 }
+.modeling .toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 }
+.modeling .toolbar>:first-child { margin-right:auto }
+.modeling .scroll,.issueList { overflow:auto; max-height:460px }
+.modeling table { border-collapse:collapse; text-align:left; width:100%; font-size:14px }
+.modeling th { background:#f2f5fc; color:var(--muted); white-space:nowrap; position:sticky; top:0 }
+.modeling th,.modeling td,.modeling details,.modeling .issue { padding:12px; border-bottom:1px solid var(--line); min-width:85px }
+.modeling td button { padding:0; text-align:left }
+.modeling summary { cursor:pointer; font-weight:600; color:var(--blue) }
+.modeling .fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr)); gap:16px; margin:22px 0 }
+.modeling label { font-size:14px; font-weight:600; display:block }
+.modeling .fields input:not([type=checkbox]),.modeling .fields select { display:block; width:100%; margin-top:5px; font-weight:400 }
+.modeling small,.modeling .unknown { display:block; color:var(--muted); font-size:13px; font-weight:400 }
+@media(max-width:1050px) { .modeling .summary { grid-template-columns:1fr 1fr } }
+@media(max-width:540px) { .modeling .toolbar select { width:100% } }

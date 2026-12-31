@@ -1,0 +1,80 @@
+.dw { min-inline-size:0; overflow-wrap:anywhere }
+.dw h1 { font-size:clamp(29px,3.3vw,43px); margin-block:6px 10px }
+.dw h2 { margin-block:3px 6px }
+.dw h3 { margin-block:21px 6px }
+.dw p { margin-block:4px 10px }
+.dw .back { padding-inline:0 }
+[dir="rtl"] .dw .back svg { transform:scaleX(-1) }
+.dw-heading,.dw-strip,.dw-actions,.dw-tabs,.dw-checks,.dw-axis { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.dw-heading,.dw-strip,.dw-axis { justify-content:space-between }
+.dw-kicker { color:#93510a; font-weight:700; font-size:11px; letter-spacing:.12em; text-transform:uppercase }
+.dw button { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:1px solid #ced9e9; border-radius:8px; padding:8px 13px; color:#254877; background:white; font:inherit; font-weight:600 }
+.dw button:hover:not(:disabled) { background:#eff4fc; border-color:#8ea5cc }
+.dw button:disabled,.dw fieldset:disabled button { opacity:.55; cursor:not-allowed }
+.dw button.dw-primary { color:white; background:var(--blue); border-color:var(--blue); margin-block-start:8px }
+.dw button.dw-primary:hover:not(:disabled) { background:#193ca8 }
+.dw .dw-remove { color:#97403f; font-size:13px }
+.dw-tabs { padding-block:16px 9px; border-block-end:1px solid var(--line) }
+.dw-tabs button { border-color:transparent; background:transparent }
+.dw-tabs button[aria-pressed=true] { background:#e6edff; color:#173caa; border-color:#cadaff }
+.dw .dw-status:empty { margin:0 }
+.dw .dw-status:not(:empty) { margin-block-start:12px; font-weight:600 }
+.dw-body { border:0; padding:0; margin:0; min-inline-size:0 }
+.dw-panel,.dw-strip { background:white; border:1px solid var(--line); border-radius:14px; padding:clamp(14px,2.2vw,26px); margin-block:16px }
+.dw-strip { background:#edf3ff; padding:12px 16px }
+.dw-strip span { margin-inline-end:auto }
+.dw label { display:flex; flex-direction:column; gap:4px; font-size:14px; font-weight:600; margin-block:4px; min-inline-size:0 }
+.dw input:not([type=checkbox]),.dw select,.dw textarea { min-inline-size:0; inline-size:100%; max-inline-size:100%; border:1px solid #bdcada; border-radius:7px; background:white; color:var(--ink); font:inherit; font-weight:400; padding:9px 10px }
+.dw select { text-overflow:ellipsis }
+.dw textarea { min-block-size:82px; resize:vertical }
+.dw-grid,.dw-row { display:grid; gap:10px; margin-block:12px; align-items:end }
+.dw-grid { grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr)) }
+.dw-row { display:flex; flex-wrap:wrap }
+.dw-row label { flex:1 1 150px; margin:0 }
+.dw-row button { flex:none }
+.dw-stack { display:grid; gap:9px; margin-block:10px; min-inline-size:0 }
+.dw-box { min-inline-size:0; border:1px solid var(--line); border-radius:9px; margin:8px 0; padding:10px 14px; background:#f7f9fc }
+.dw-box legend { font-size:14px; font-weight:650; padding-inline:4px }
+.dw-checks label { flex-direction:row; align-items:center; gap:5px; font-weight:450 }
+.dw details { border-block-start:1px solid var(--line); margin-block-start:14px; padding-block-start:12px; min-inline-size:0 }
+.dw summary { cursor:pointer; color:#264e8d; font-weight:600 }
+.dw details[open]>summary { margin-block-end:12px }
+.dw-note,.dw-error,.dw-callout { padding:12px 16px; border-radius:8px; background:#fff4e4; border-inline-start:3px solid #c98224 }
+.dw-note a { text-decoration:underline }
+.dw-error { background:#fff0ef; border-color:#c14444 }
+.dw-callout { background:#eef5ff; border-color:#2d62c7; margin-block:12px }
+.dw-callout strong { font-size:20px }
+.dw-callout p { margin:0 }
+.dw-scroll { inline-size:100%; overflow:auto; max-block-size:420px; margin-block:12px; border:1px solid var(--line); border-radius:8px }
+.dw table { width:100%; border-collapse:collapse; text-align:start; font-size:13px; font-variant-numeric:tabular-nums }
+.dw caption { text-align:start; padding:7px 10px; background:#f6f8fc; font-weight:600 }
+.dw th,.dw td { min-inline-size:80px; padding:9px 11px; border-block-start:1px solid var(--line); text-align:start; vertical-align:top }
+.dw thead th { background:#eef2f8; color:#415574; position:sticky; top:0; white-space:nowrap }
+.dw tbody th { font-weight:600 }
+.dw-actions { margin-block:10px }
+.dw-chart { margin:16px 0; padding:14px; border:1px solid var(--line); border-radius:9px; background:#f9fbff }
+.dw-chart figcaption { font-weight:600 }
+.dw-chart svg { display:block; width:100%; max-height:240px; direction:ltr }
+.dw-chart text { fill:var(--ink); font-size:11px }
+.dw-histogram { display:flex; align-items:flex-end; gap:3px; block-size:90px; margin-block-start:12px; border-block-end:1px solid #8ea2bd }
+.dw-histogram span { flex:1; background:#3264bd; border-radius:3px 3px 0 0 }
+.dw-tornado { display:grid; grid-template-columns:minmax(100px,1fr) 2fr; gap:12px; align-items:center; margin-block:8px; font-size:13px }
+.dw-track { position:relative; height:11px; background:#e3ebf7; border-radius:3px }
+.dw-track i { position:absolute; top:0; bottom:0; min-width:2px; background:#346bc5; border-radius:3px }
+.dw-axis { margin-inline-start:33.333%; font-size:12px; color:var(--muted) }
+.dw-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:10px; margin-block:10px }
+.dw-facts dt { font-weight:600; font-size:13px }
+.dw-facts dd { margin:0 }
+.dw-facts details { margin:0; border:0; padding:0 }
+.dw-fact { border-inline-start:2px solid var(--line); padding-inline:12px }
+.dw pre { max-inline-size:100%; max-block-size:400px; overflow:auto; font-size:12px; background:#f5f7fb; padding:12px; text-align:left }
+@media (max-width:620px) {
+  .dw-tabs { gap:4px }
+  .dw-tabs button { font-size:13px; padding:7px }
+  .dw-row { align-items:stretch }
+  .dw-row label { flex-basis:100% }
+  .dw-heading { align-items:start }
+  .dw-panel { padding:14px }
+  .dw-tornado { grid-template-columns:1fr }
+  .dw-axis { margin:0 }
+}

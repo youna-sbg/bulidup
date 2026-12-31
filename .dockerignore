@@ -1,0 +1,16 @@
+**
+!package.json
+!package-lock.json
+!next.config.mjs
+!tsconfig.json
+!src/
+!src/**
+!public/
+!public/**
+!drizzle/
+!drizzle/**
+!scripts/
+!scripts/docker-migrate.mjs
+!scripts/grants.sql
+**/.env*
+**/.npmrc

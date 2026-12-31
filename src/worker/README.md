@@ -1,0 +1,1 @@
+simulation.ts executes durable run tickets after the HTTP response. Enter tenant and actor context on every transaction. Keep app.simulation_only enabled and calculate only from sealed inputs. Each result update requires a matching lease. Retain the old engine adapter when adding another version.

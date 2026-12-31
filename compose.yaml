@@ -1,0 +1,65 @@
+name: last-piece-local
+
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: last_piece
+      POSTGRES_USER: last_piece_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate POSTGRES_PASSWORD as documented}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, last_piece_owner, -d, last_piece]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      target: migrator
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate POSTGRES_PASSWORD as documented}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Generate POSTGRES_APP_PASSWORD as documented}
+    depends_on:
+      db:
+        condition: service_healthy
+    init: true
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: app
+    environment:
+      DATABASE_URL: postgresql://last_piece_app:${POSTGRES_APP_PASSWORD:?Generate POSTGRES_APP_PASSWORD as documented}@db:5432/last_piece
+      BETTER_AUTH_URL: http://localhost:${APP_PORT:-3300}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Generate BETTER_AUTH_SECRET as documented}
+      ASSISTANT_API_KEY: ${ASSISTANT_API_KEY:-}
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
+      ASSISTANT_BASE_URL: ${ASSISTANT_BASE_URL:-http://127.0.0.1:11434/v1}
+      ASSISTANT_ALLOW_REMOTE: ${ASSISTANT_ALLOW_REMOTE:-false}
+      ASSISTANT_TIMEOUT_MS: ${ASSISTANT_TIMEOUT_MS:-8000}
+      ASSISTANT_STREAM: ${ASSISTANT_STREAM:-false}
+      ASSISTANT_REQUESTS_PER_HOUR: ${ASSISTANT_REQUESTS_PER_HOUR:-30}
+    ports:
+      - "127.0.0.1:${APP_PORT:-3300}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    init: true
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

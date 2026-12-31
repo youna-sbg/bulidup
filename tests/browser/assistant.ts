@@ -1,0 +1,66 @@
+import { expect, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import type { Client } from "pg";
+
+export async function exerciseAssistant(page:Page,db:Client,headers:Record<string,string>,baseline:string,candidate:string,saved:string){
+  const api="/api/assistant",org=headers["x-workspace"];
+  await page.setViewportSize({width:375,height:812});
+  await page.goto("/assistant");
+  await page.getByRole("button",{name:"Right-to-left layout"}).click();
+  await page.getByLabel("Question",{exact:true}).fill("Show my saved decisions");
+  await page.getByRole("button",{name:"Send question"}).click();
+  await expect(page.getByRole("heading",{name:"Saved decision revisions"})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.reload();
+  await page.getByRole("button",{name:"Show my saved decisions"}).click();
+  await expect(page.getByRole("heading",{name:"Saved decision revisions"})).toBeVisible();
+  const post=(body:object)=>page.request.post(api,{headers,data:body});
+  await page.getByLabel("Follow-up question",{exact:true}).fill("درآمد از ۲۰۲۶/۰۱/۰۱ تا ۲۰۲۶/۰۱/۳۱ به دلار چقدر بود؟");
+  await page.getByRole("button",{name:"Send question"}).click();
+  await expect(page.getByRole("heading",{name:/درآمد صورتحساب‌شده.*10\.000000 USD/})).toBeVisible();
+  const send=async(body:object)=>{const r=await post(body);expect(r.status(),await r.text()).toBe(200);return r.json();};
+  const ask=(message:string)=>send({action:"ask",message});
+  const last=(r:{events:{id:string;kind:string;data:unknown;next:string|null;title:string}[]})=>r.events.at(-1)!;
+  const cashQuestion="جریان نقدی از ۲۰۲۶/۰۱/۰۱ تا ۲۰۲۶/۰۱/۳۱ به دلار",cashThread=await ask(cashQuestion);
+  expect(last(cashThread)).toMatchObject({kind:"clarification",title:"کد حساب نقدی ثبت‌شده را مشخص کنید."});
+  const cash=await send({action:"ask",thread:cashThread.thread,message:"حساب CASH"});
+  expect(cash.events).toContainEqual(expect.objectContaining({kind:"user",title:cashQuestion}));
+  expect(cash.events).toContainEqual(expect.objectContaining({title:"Validated plan",data:expect.objectContaining({intent:expect.objectContaining({metric:"cashFlow",from:"2026-01-01",to:"2026-01-31",cash:"CASH"})})}));
+  expect(last(cash)).toMatchObject({kind:"evidence",title:expect.stringContaining("10.000000 USD"),data:{sources:expect.arrayContaining([expect.objectContaining({code:"POST"})])}});
+  expect(last(await ask("برای مذاکره با تأمین‌کننده پیشنهاد متقابل می‌خواهم"))).toMatchObject({kind:"clarification",title:expect.stringContaining("کاربرگ")});
+  const observed=last(await ask(`Observed outcome for ${saved} version 1`));
+  expect(observed.kind).toBe("evidence");expect(JSON.stringify(observed.data)).toContain("3.000000");
+  const forecast=last(await ask(`Forecast for ${baseline}`));expect(forecast.kind).toBe("evidence");expect(forecast.data).toMatchObject({summary:{cash:"-133.00"},metricEvaluation:{metrics:expect.arrayContaining([expect.objectContaining({metric:"cash",mae:null,reason:expect.any(String)})])}});
+  const comparison=await ask(`Compare ${baseline} and ${candidate}`),comp=last(comparison);expect(comp.kind).toBe("evidence");expect(JSON.stringify(comp.data)).toContain(candidate);
+  const recommendation=last(await send({action:"ask",thread:comparison.thread,message:"Give me a recommendation for those alternatives to maximize closing cash"}));
+  expect(recommendation.data).toMatchObject({recommended:["Alternative"],objective:"cash"});
+  const savePreview=await send({action:"ask",thread:comparison.thread,message:"Save that recommendation"});
+  expect(last(savePreview)).toMatchObject({kind:"preview",next:"confirm"});
+  const action={action:"confirm",event:last(savePreview).id,thread:savePreview.thread};
+  const savedThroughAssistant=last(await send(action));expect(savedThroughAssistant,savedThroughAssistant.title).toMatchObject({kind:"evidence",title:"Decision revision saved"});
+  expect((await post(action)).status()).toBe(409);
+  const q=await ask("Show revenue");expect(last(q).kind).toBe("clarification");
+  expect(last(await send({action:"ask",thread:q.thread,message:"2026-01-01 to 2026-01-31"})).kind).toBe("clarification");
+  const metric=last(await send({action:"ask",thread:q.thread,message:"in USD"}));expect(metric).toMatchObject({kind:"evidence",data:{value:"10.000000",sources:expect.arrayContaining([expect.objectContaining({code:"INV"})])}});
+  const revision=(await db.query("select revision from sim_run where org=$1 and id=$2",[org,baseline])).rows[0].revision;
+  const before=async()=>Number((await db.query("select count(*) from sim_revision where org=$1",[org])).rows[0].count);
+  const count=await before(),preview=await ask(`یک سناریو بساز: قیمت را به ۸ دلار برسان برای نسخه ${revision}`);
+  const step=last(preview);expect(step,step.title).toMatchObject({kind:"preview",next:"confirm"});expect(await before()).toBe(count);
+  const actor=(await db.query("select actor from assistant_thread where org=$1 and id=$2",[org,preview.thread])).rows[0].actor;
+  const deniedPreview=await ask(`What if price to 9 on revision ${revision}?`);expect(last(deniedPreview).next).toBe("confirm");
+  await db.query("update membership set role_id='member' where org_id=$1 and user_id=$2",[org,actor]);
+  try {const denied=last(await send({action:"confirm",thread:deniedPreview.thread,event:last(deniedPreview).id}));expect(denied).toMatchObject({kind:"error",title:"Workspace permission denied for this operation."});expect(await before()).toBe(count);}
+  finally {await db.query("update membership set role_id='owner' where org_id=$1 and user_id=$2",[org,actor]);}
+  const confirm={action:"confirm",thread:preview.thread,event:step.id};
+  const attempts=await Promise.all([post(confirm),post(confirm)]);expect(attempts.map(r=>r.status()).sort()).toEqual([200,409]);
+  const first=await attempts.find(r=>r.status()===200)!.json();expect(last(first),JSON.stringify(last(first))).toMatchObject({kind:"evidence",next:"continue"});
+  expect(await before()).toBe(count+1);
+  let run=first;
+  await expect.poll(async()=>{const s=last(run);if(s.next==="continue")run=await send({action:"continue",thread:run.thread,event:s.id});return last(run).next;},{timeout:15000}).toBeNull();
+  const job=first.events.at(-1).data.source.run;
+  const completed=(await db.query("select result from sim_run where org=$1 and id=$2 and status='complete'",[org,job])).rows[0];
+  expect(completed).toBeDefined();expect(last(run)).toMatchObject({kind:"evidence",next:null,data:{source:{run:job},summary:completed.result.summary}});
+  expect((await page.request.get(api+"?thread="+randomUUID(),{headers})).status()).toBe(404);
+  expect((await post({action:"confirm",thread:preview.thread,event:randomUUID(),org})).status()).toBe(400);
+  expect((await page.request.get(api+"?thread="+preview.thread,{headers:{...headers,"x-workspace":randomUUID()}})).status()).toBe(403);
+}
