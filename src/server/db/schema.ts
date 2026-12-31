@@ -14,10 +14,12 @@ export const user = pgTable("app_user", {
   id: text().primaryKey(),
   name: text().notNull(),
   email: text().notNull().unique(),
+  locale: text("locale", {enum:["en","fa"]}),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text(),
   ...stamps(),
-}, t => [uniqueIndex("user_email_folded").on(sql`lower(${t.email})`)]);
+}, t => [uniqueIndex("user_email_folded").on(sql`lower(${t.email})`),
+  check("user_locale",sql`${t.locale} in ('en','fa')`)]);
 
 const userRef = () => text("user_id").notNull().references(() => user.id, { onDelete: "cascade" });
 

@@ -2,6 +2,7 @@ import { databaseUrl } from "@/server/config/database";
 import { findModule, modules } from "@/application/catalog";
 import { jsx } from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
+import { LanguageProvider } from "@/i18n/provider";
 import { Shell } from "@/components/shell";
 
 let mockPath="/";
@@ -12,7 +13,7 @@ test("the shared workspace navigation exposes all five destinations and marks ex
   expect(new Set(routes).size).toBe(5);
   for(const route of routes) {
     mockPath=route;
-    const html=renderToStaticMarkup(jsx(Shell,{organization:"Test",children:"Workspace"}));
+    const html=renderToStaticMarkup(jsx(LanguageProvider,{initial:"en",sync:false,children:jsx(Shell,{organization:"Test",children:"Workspace"})}));
     const nav=html.match(/<nav\b[^>]*>(.*?)<\/nav>/s)![1];
     for(const target of routes) expect(nav).toContain(`href="${target}"`);
     const active=nav.match(/<a\b[^>]*aria-current="page"[^>]*>/g);

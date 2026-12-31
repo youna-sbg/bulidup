@@ -1,3 +1,4 @@
+import { T, Ui } from "@/i18n/provider";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { authorized, choices, Denied, selection } from "@/server/auth/access";
@@ -22,11 +23,11 @@ async function choose(form: FormData) {
 export default async function Organizations() {
   const list = await choices().catch(failed);
   return <main className="account">
-    <div className="eyebrow">Last Piece</div><h1>Choose organization</h1>
-    {!list.length && <p>No active memberships. Contact an organization owner.</p>}
+    <div className="eyebrow">{<T id={"Last Piece"}/>}</div><h1>{<T id={"Choose organization"}/>}</h1>
+    {!list.length && <p>{<T id={"No active memberships. Contact an organization owner."}/>}</p>}
     <form action={choose}>
       {list.map(item => <button className="primary" key={item.orgId} name="id" value={item.orgId}>
-        {item.name} · {item.role}
+        {item.name} · {<Ui value={item.role}/>}
       </button>)}
     </form>
     <Logout/>

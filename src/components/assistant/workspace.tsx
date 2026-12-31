@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/provider";
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -43,76 +44,78 @@ function sourceLinks(data: unknown) {
 }
 
 function Sources({ data }: { data: unknown }) {
+  const tr = useText();
   const links = sourceLinks(data);
-  return links.size ? <div className={styles.links} aria-label="Evidence links">{Array.from(links, ([href, label]) => <Link key={href} prefetch={false} href={href}>{label}</Link>)}</div> : null;
+  return links.size ? <div className={styles.links} aria-label={tr.t("Evidence links")}>{Array.from(links, ([href, label]) => <Link key={href} prefetch={false} href={href}>{tr.ui(label)}</Link>)}</div> : null;
 }
 
 function followups(event: Event | undefined) {
   if (!event || !object(event.data)) return [];
   const { source, choices, revisions } = event.data;
-  if(event.data.language==="fa"){
-    if(event.data.operation==="Scenario minus baseline")return ["از بین این گزینه‌ها برای بیشترین مانده نقد پیشنهاد بده","از بین این گزینه‌ها برای بیشترین سود عملیاتی پیشنهاد بده"];
-    if(event.data.operation==="Decision evaluation")return ["این توصیه را ذخیره کن"];
-    if(object(source)&&uuid(source.run))return [`ریسک اجرای ${source.run}`,`تقویم اجرای ${source.run}`];
-  }
-  if(event.kind === "evidence" && event.title === "Scenario minus baseline") return ["Give me a recommendation for those alternatives to maximize closing cash", "Give me a recommendation for those alternatives to maximize operating profit"];
-  if(event.kind === "evidence" && event.title === "Decision evaluation") return ["Save that recommendation"];
+  const operation=event.data.operation??event.title;
+  if(event.kind === "evidence" && operation === "Scenario minus baseline") return ["Give me a recommendation for those alternatives to maximize closing cash", "Give me a recommendation for those alternatives to maximize operating profit"];
+  if(event.kind === "evidence" && operation === "Decision evaluation") return ["Save that recommendation"];
   if (object(source) && uuid(source.run)) return [`Show risk for run ${source.run}`, `Show calendar for run ${source.run}`];
   if (object(revisions) && Array.isArray(revisions.rows)) return revisions.rows.slice(0, 4).flatMap(row =>
     object(row) && uuid(row.id) && Number.isInteger(row.version) ? [`Show history for decision ${row.id} version ${row.version}`] : []);
-  if (event.title === "Choose a saved simulation run." && Array.isArray(choices)) return choices.slice(0, 4).flatMap(row =>
+  if (operation === "Choose a saved simulation run." && Array.isArray(choices)) return choices.slice(0, 4).flatMap(row =>
     object(row) && uuid(row.run) ? [`Use run ${row.run}`] : []);
   return [];
 }
 
 function Finding({event}:{event:Event}) {
+  const tr = useText();
   const d=event.data;
   if(event.kind!=="evidence" || !object(d)||d.language==="fa")return null;
-  if(object(d.source) && typeof d.value==="string" && typeof d.unit==="string" && typeof d.definition==="string")return <p><strong><bdi>{d.value} {d.unit}</bdi></strong> · Calculated from historical records, {String(d.source.from)} through {String(d.source.to)}. {d.definition}</p>;
-  if(Array.isArray(d.recommended) && d.recommended.every(v=>typeof v==="string") && typeof d.criterion==="string" && typeof d.objective==="string")return <p><strong>{d.recommended.length?`Recommended: ${d.recommended.join(", ")}`:"No feasible recommendation"}</strong> · Decision calculation for {d.objective} under {d.criterion}. Inspect the alternatives, constraints and source runs below. This is not an observed outcome.</p>;
-  if(object(d.summary) && typeof d.currency==="string" && typeof d.from==="string" && typeof d.to==="string")return <p><strong>Saved forecast</strong> · {d.from} through {d.to}. Projected closing cash: <bdi>{typeof d.summary.cash==="string"?`${d.summary.cash} ${d.currency}`:"unavailable"}</bdi>. Not historical cash.</p>;
+  if(object(d.source) && typeof d.value==="string" && typeof d.unit==="string" && typeof d.definition==="string")return <p><strong><bdi>{tr.ui(d.value)} {tr.ui(d.unit)}</bdi></strong> {tr.t("· Calculated from historical records,")} {tr.format(String(d.source.from))} {tr.t("through")} {tr.format(String(d.source.to))}. {tr.ui(d.definition)}</p>;
+  if(Array.isArray(d.recommended) && d.recommended.every(v=>typeof v==="string") && typeof d.criterion==="string" && typeof d.objective==="string")return <p><strong>{d.recommended.length?tr.ui(`Recommended: ${d.recommended.join(", ")}`):tr.t("No feasible recommendation")}</strong> {tr.t("· Decision calculation for")} {tr.ui(d.objective)} {tr.t("under")} {tr.ui(d.criterion)}{tr.t(". Inspect the alternatives, constraints and source runs below. This is not an observed outcome.")}</p>;
+  if(object(d.summary) && typeof d.currency==="string" && typeof d.from==="string" && typeof d.to==="string")return <p><strong>{tr.t("Saved forecast")}</strong> · {tr.format(d.from)} {tr.t("through")} {tr.format(d.to)}{tr.t(". Projected closing cash:")} <bdi>{typeof d.summary.cash==="string"?tr.ui(`${d.summary.cash} ${d.currency}`):tr.t("Unavailable")}</bdi>{tr.t(". Not historical cash.")}</p>;
   return null;
 }
 
 function Worksheet({ disabled, submit }: { disabled: boolean; submit: (text: string) => void }) {
+  const tr = useText();
   const [inputs, setInputs] = useState("");
   const [editing, setEditing] = useState(true);
   const payload = inputs && `{"tool":"economics","inputs":${inputs}}`;
-  return <fieldset className={styles.sheet} disabled={disabled}><legend>Economics worksheet</legend>
-    <p>These are your explicit assumptions, not observed records. Choose financing, expedite or counteroffer terms, then calculate and review before sending.</p>
+  return <fieldset className={styles.sheet} disabled={disabled}><legend>{tr.t("Economics worksheet")}</legend>
+    <p>{tr.t("These are your explicit assumptions, not observed records. Choose financing, expedite or counteroffer terms, then calculate and review before sending.")}</p>
     {editing ? <><EconomicsEditor value={inputs} onChange={v => { setInputs(v); setEditing(!v); }} />
-      {inputs && <button type="button" onClick={() => setEditing(false)}>Keep previously validated assumptions</button>}</> : <>
-      <Disclosure label="Review validated worksheet inputs"><Fields value={JSON.parse(inputs)} /></Disclosure>
-      {payload.length > 4000 && <p role="alert">This worksheet exceeds the 4,000-character message limit. Shorten it or submit one calculator at a time.</p>}
-      <button type="button" onClick={() => setEditing(true)}>Edit assumptions</button>{" "}
-      <button type="button" disabled={payload.length > 4000} className={styles.action} onClick={() => submit(payload)}>Send validated worksheet</button>
+      {inputs && <button type="button" onClick={() => setEditing(false)}>{tr.t("Keep previously validated assumptions")}</button>}</> : <>
+      <Disclosure label={tr.t("Review validated worksheet inputs")}><Fields value={JSON.parse(inputs)} /></Disclosure>
+      {payload.length > 4000 && <p role="alert">{tr.t("This worksheet exceeds the 4,000-character message limit. Shorten it or submit one calculator at a time.")}</p>}
+      <button type="button" onClick={() => setEditing(true)}>{tr.t("Edit assumptions")}</button>{" "}
+      <button type="button" disabled={payload.length > 4000} className={styles.action} onClick={() => submit(payload)}>{tr.t("Send validated worksheet")}</button>
     </>}
   </fieldset>;
 }
 
 function Disclosure({ label, children }: { label: string; children: ReactNode }) {
+  const tr = useText();
   const [expanded, setExpanded] = useState(false);
-  return <details className={styles.details} onToggle={e => setExpanded(e.currentTarget.open)}><summary>{label}</summary>
+  return <details className={styles.details} onToggle={e => setExpanded(e.currentTarget.open)}><summary>{tr.ui(label)}</summary>
     {expanded && children}</details>;
 }
 
-function Fields({ value }: { value: unknown }) {
+function Fields({ value, field }: { value: unknown; field?:string }) {
+  const tr = useText();
   if (value === null || value === undefined) return <span>—</span>;
-  if (Array.isArray(value)) return value.length ? <ul>{value.map((item, i) => <li key={i}><Fields value={item} /></li>)}</ul> : <span>None</span>;
+  if (Array.isArray(value)) return value.length ? <ul>{value.map((item, i) => <li key={i}><Fields value={item} field={field} /></li>)}</ul> : <span>{tr.t("None")}</span>;
   if (typeof value === "object") return <dl>{Object.entries(value).map(([key, item]) => <div key={key}>
-    <dt dir="auto">{Object.hasOwn(fieldLabels, key) ? fieldLabels[key] : key.replace(/([a-z])([A-Z])/g, "$1 $2").replaceAll("_", " ")}</dt>
-    <dd>{item && typeof item === "object" ? <Disclosure label={Array.isArray(item) ? `Show items (${item.length})` : `Inspect ${key}`}><Fields value={item} /></Disclosure> : <Fields value={item} />}</dd>
+    <dt dir="auto">{Object.hasOwn(fieldLabels, key) ? tr.ui(fieldLabels[key]) : tr.ui(key.replace(/([a-z])([A-Z])/g, "$1 $2").replaceAll("_", " "))}</dt>
+    <dd>{item && typeof item === "object" ? <Disclosure label={Array.isArray(item) ? tr.ui(`Show items (${item.length})`) : tr.ui(`Inspect ${key}`)}><Fields value={item} field={key} /></Disclosure> : <Fields value={item} field={key} />}</dd>
   </div>)}</dl>;
-  return <span dir="auto" className={styles.value}>{String(value)}</span>;
+  return <span dir="auto" className={styles.value}>{field && /^(code|name|title|question|description|label|rationale|selected|recommended|currency|unit|id|item|variant|customer|supplier|location|email|file|actor|digest)$/.test(field)?String(value):tr.ui(String(value))}</span>;
 }
 
 function Evidence({ value }: { value: unknown }) {
+  const tr = useText();
   if (!object(value)) return <Fields value={value} />;
   const entries = Object.entries(value);
   const headline = entries.filter(([, v]) => v === null || typeof v !== "object");
   const details = entries.filter(([, v]) => v !== null && typeof v === "object");
   return <>{headline.length > 0 && <Fields value={Object.fromEntries(headline)} />}
-    {details.length > 0 && <Disclosure label="Evidence details"><Fields value={Object.fromEntries(details)} /></Disclosure>}</>;
+    {details.length > 0 && <Disclosure label={tr.t("Evidence details")}><Fields value={Object.fromEntries(details)} /></Disclosure>}</>;
 }
 
 async function request(org: string, url: string, body?: object) {
@@ -128,6 +131,7 @@ async function request(org: string, url: string, body?: object) {
 }
 
 export function AssistantWorkspace({ org, provider, threads: initial }: Props) {
+  const tr = useText();
   const [threads, setThreads] = useState(initial);
   const [thread, setThread] = useState<string | null>(null);
   const [events, setEvents] = useState<Event[]>([]);
@@ -171,42 +175,42 @@ export function AssistantWorkspace({ org, provider, threads: initial }: Props) {
 
   const current = threads.find(t => t.id === thread);
   const disabled = !!busy || !provider.configured;
-  return <section className={styles.workspace} dir={rtl ? "rtl" : undefined} aria-labelledby="assistant-title">
-    <div className={styles.intro}><div><h1 id="assistant-title">AI Decision Assistant</h1>
-      <p>Ask business questions, inspect the evidence and review proposed actions.</p></div>
-      <button type="button" aria-pressed={rtl} onClick={() => setRtl(!rtl)}>Right-to-left layout</button></div>
-    {provider.configured ? <p>Model: <bdi>{provider.model}</bdi></p> : <p className={styles.notice}>Assistant unavailable: no provider is configured. Saved conversations remain available.</p>}
+  return <section className={styles.workspace} dir={tr.locale==="fa" || rtl ? "rtl" : "ltr"} aria-labelledby="assistant-title">
+    <div className={styles.intro}><div><h1 id="assistant-title">{tr.t("AI Decision Assistant")}</h1>
+      <p>{tr.t("Ask business questions, inspect the evidence and review proposed actions.")}</p></div>
+      <button type="button" hidden={tr.locale==="fa"} aria-pressed={rtl} onClick={() => setRtl(!rtl)}>{tr.t("Right-to-left layout")}</button></div>
+    {provider.configured ? <p>{tr.t("Model:")} <bdi>{provider.model}</bdi></p> : <p className={styles.notice}>{tr.t("Assistant unavailable: no provider is configured. Saved conversations remain available.")}</p>}
     <div className={styles.layout}>
-      <section className={styles.panel} aria-labelledby="history-title"><h2 id="history-title">History</h2>
-        <p className={styles.note}>Up to 100 recent conversations. Each shows its latest 60 events.</p>
-        <button disabled={!!busy} onClick={() => open(null)}>New conversation</button>
-        {threads.length ? <ul className={styles.threads}>{threads.map(t => <li key={t.id}><button disabled={!!busy} aria-current={t.id === thread || undefined} onClick={() => open(t.id)}><bdi>{t.title}</bdi></button></li>)}</ul> : <p>No saved conversations.</p>}
+      <section className={styles.panel} aria-labelledby="history-title"><h2 id="history-title">{tr.t("History")}</h2>
+        <p className={styles.note}>{tr.t("Up to 100 recent conversations. Each shows its latest 60 events.")}</p>
+        <button disabled={!!busy} onClick={() => open(null)}>{tr.t("New conversation")}</button>
+        {threads.length ? <ul className={styles.threads}>{threads.map(t => <li key={t.id}><button disabled={!!busy} aria-current={t.id === thread || undefined} onClick={() => open(t.id)}><bdi>{t.title}</bdi></button></li>)}</ul> : <p>{tr.t("No saved conversations.")}</p>}
       </section>
-      <section className={styles.panel} aria-labelledby="conversation-title"><h2 id="conversation-title" dir="auto">{current?.title ?? "New conversation"}</h2>
-        <p role="status">{busy}</p>{error && <p role="alert">{error}</p>}
-        <ol className={styles.timeline} aria-label="Conversation events" aria-busy={!!busy}>{events.map(e => <li key={e.id} className={styles.event}>
-          <div className={styles.meta}><strong>{labels[e.kind]}</strong> <time dateTime={e.created}>{e.created}</time></div>
-          {e.kind === "user" && e.title.startsWith('{"tool":"economics","inputs":') ? <Disclosure label="Submitted economics worksheet"><span dir="auto">{e.title}</span></Disclosure> : <h3 dir="auto">{e.title}</h3>}
+      <section className={styles.panel} aria-labelledby="conversation-title"><h2 id="conversation-title" dir="auto">{current?.title ?? tr.t("New conversation")}</h2>
+        <p role="status">{tr.ui(busy)}</p>{error && <p role="alert">{tr.error(error)}</p>}
+        <ol className={styles.timeline} aria-label={tr.t("Conversation events")} aria-busy={!!busy}>{events.map(e => <li key={e.id} className={styles.event}>
+          <div className={styles.meta}><strong>{tr.ui(labels[e.kind])}</strong> <time dateTime={e.created}>{tr.format(e.created)}</time></div>
+          {e.kind === "user" && e.title.startsWith('{"tool":"economics","inputs":') ? <Disclosure label={tr.t("Submitted economics worksheet")}><span dir="auto">{e.title}</span></Disclosure> : <h3 dir="auto">{e.kind==="user"?e.title:e.kind==="error"?tr.error(e.title):tr.ui(e.title)}</h3>}
           {e.kind !== "audit" && <Sources data={e.data} />}
           <Finding event={e} />
-          {e.data != null && (e.kind === "audit" ? <Disclosure label="Audit details"><Fields value={e.data} /></Disclosure>
+          {e.data != null && (e.kind === "audit" ? <Disclosure label={tr.t("Audit details")}><Fields value={e.data} /></Disclosure>
             : e.kind === "evidence" ? <Evidence value={e.data} /> : <Fields value={e.data} />)}
-          {e.next && <button className={styles.action} disabled={disabled} onClick={() => send(e.next!, e.id)}>{e.next === "confirm" ? "Confirm this action" : "Continue this action"}</button>}
+          {e.next && <button className={styles.action} disabled={disabled} onClick={() => send(e.next!, e.id)}>{e.next === "confirm" ? tr.t("Confirm this action") : tr.t("Continue this action")}</button>}
         </li>)}</ol>
-        {!events.length && <p>{thread ? "No events in this conversation." : "Start a conversation or open one from history."}</p>}
-        <button type="button" aria-expanded={worksheet} disabled={disabled} onClick={() => setWorksheet(!worksheet)}>{worksheet ? "Close economics worksheet" : "Open economics worksheet"}</button>
+        {!events.length && <p>{thread ? tr.t("No events in this conversation.") : tr.t("Start a conversation or open one from history.")}</p>}
+        <button type="button" aria-expanded={worksheet} disabled={disabled} onClick={() => setWorksheet(!worksheet)}>{worksheet ? tr.t("Close economics worksheet") : tr.t("Open economics worksheet")}</button>
         {worksheet && <Worksheet disabled={disabled} submit={text => void send("ask", undefined, text)} />}
         <form className={styles.form} onSubmit={e => { e.preventDefault(); void send("ask"); }}>
-          <div role="group" aria-label="Suggested questions" className={styles.suggestions}><strong>Suggested questions</strong>
+          <div role="group" aria-label={tr.t("Suggested questions")} className={styles.suggestions}><strong>{tr.t("Suggested questions")}</strong>
             {[...followups(events.at(-1)), "Show products in my business model", "Show saved forecasts", "Show decision history"].map(prompt => <button type="button" key={prompt} disabled={disabled}
-              onClick={() => { setMessage(prompt); composer.current?.focus(); }}>{prompt}</button>)}
+              onClick={() => { setMessage(tr.ui(prompt)); composer.current?.focus(); }}>{tr.ui(prompt)}</button>)}
           </div>
-          <label htmlFor="assistant-message">{thread ? "Follow-up question" : "Question"}</label>
+          <label htmlFor="assistant-message">{thread ? tr.t("Follow-up question") : tr.t("Question")}</label>
           <textarea ref={composer} id="assistant-message" dir="auto" rows={3} maxLength={4000} disabled={disabled} value={message} onChange={e => setMessage(e.target.value)} />
-          <button className={styles.action} disabled={disabled || !message.trim()}>Send question</button>
+          <button className={styles.action} aria-busy={!!busy} disabled={disabled || !message.trim()}>{tr.t("Send question")}</button>
         </form>
       </section>
     </div>
-    <Link href="/" className="back">Back to overview</Link>
+    <Link href="/" className="back">{tr.t("Back to overview")}</Link>
   </section>;
 }

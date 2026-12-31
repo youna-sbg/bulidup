@@ -1,8 +1,10 @@
 "use client";
+import { useText } from "@/i18n/provider";
 
 import { useState, type FormEvent } from "react";
 
 export default function Login() {
+  const tr = useText();
   const [signup, setSignup] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -27,19 +29,19 @@ export default function Login() {
     setBusy(false);
   }
   return <main className="account">
-    <div className="eyebrow">Last Piece</div>
-    <h1>{signup ? "Create account" : "Sign in"}</h1>
-    <p>{signup ? "Start with a personal organization." : "Access your business workspace."}</p>
+    <div className="eyebrow">{tr.t("Last Piece")}</div>
+    <h1>{signup ? tr.t("Create account") : tr.t("Sign in")}</h1>
+    <p>{signup ? tr.t("Start with a personal organization.") : tr.t("Access your business workspace.")}</p>
     <form onSubmit={submit}>
-      {signup && <label>Name<input name="name" autoComplete="name" required maxLength={100}/></label>}
-      <label>Email<input name="email" type="email" autoComplete="email" required/></label>
-      <label>Password<input name="password" type="password" autoComplete={signup ? "new-password" : "current-password"} required minLength={12} maxLength={128}/></label>
-      {signup && <p>Use at least 12 characters.</p>}
-      {message && <p role="alert">{message}</p>}
-      <button className="primary" disabled={busy}>{signup ? "Register" : "Sign in"}</button>
+      {signup && <label>{tr.t("Name")}<input dir="auto" name="name" autoComplete="name" required maxLength={100}/></label>}
+      <label>{tr.t("Email")}<input dir="ltr" name="email" type="email" autoComplete="email" required/></label>
+      <label>{tr.t("Password")}<input name="password" type="password" autoComplete={signup ? "new-password" : "current-password"} required minLength={12} maxLength={128}/></label>
+      {signup && <p>{tr.t("Use at least 12 characters.")}</p>}
+      {message && <p role="alert">{tr.error(message)}</p>}
+      <button className="primary" aria-busy={busy} disabled={busy || tr.saving}>{signup ? tr.t("Register") : tr.t("Sign in")}</button>
     </form>
     <button className="back" disabled={busy} onClick={() => {setSignup(!signup); setMessage("");}}>
-      {signup ? "Sign in instead" : "Create account"}
+      {signup ? tr.t("Sign in instead") : tr.t("Create account")}
     </button>
   </main>;
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { normalizeNumber } from "@/i18n/format";
 import { createHash, randomUUID } from "node:crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -200,7 +201,13 @@ export function runCommand(org: string, body: unknown, file?: File) {
     const errors: string[] = [];
     sheet.rows.forEach((source,index)=>{
       const raw = Object.fromEntries(mapped.map(f=>[f.id,source[input.mapping[f.id]]]));
-      const checked = validate(e,raw);
+      const canonical = {...raw};
+      for(const field of mapped) {
+        if(["positive","money","days","month","ordinal"].includes(field.type)){
+          canonical[field.id]=normalizeNumber(raw[field.id] ?? "");
+        }
+      }
+      const checked = validate(e,canonical);
       try {
         if (checked.errors.length) throw new Invalid(checked.errors.join(". "));
         const row = candidate(e,checked.values,rows);

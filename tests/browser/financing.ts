@@ -1,3 +1,4 @@
+import { fa } from "../../src/i18n/fa";
 import { randomUUID } from "node:crypto";
 import { expect, type APIResponse, type Page } from "@playwright/test";
 import { blankPlan, type Result } from "@/modules/sim/domain/v1/types";
@@ -53,4 +54,29 @@ export async function exerciseFinancing(page: Page) {
   expect(replay.replayed).toBe(true); expect(replay.evidence.funding).toEqual(preview.evidence.funding);
   const restated=await post("assistant",{action:"ask",message:"Loan balance from 2025-01-01 to 2025-01-31 in USD"});
   expect(restated.events.at(-1)).toMatchObject({kind:"evidence",data:{value:"84.000000"}});
+
+  // Real saved results in RTL, including the original currency, codes and user-entered text.
+  await page.goto("/bi?"+filters+"&run="+base.job);
+  const savedLocale=page.waitForResponse(r=>r.url().endsWith("/api/language"));
+  await page.locator("header button[lang=fa]").click();
+  expect((await savedLocale).ok()).toBe(true);
+  await expect(page.locator("main")).toContainText(fa["Outstanding financing principal"]);
+  await expect(page.locator("main")).toContainText("۸۴٫۰۰۰۰۰۰");
+  await expect(page.locator(".bi-chart").first()).toHaveAttribute("dir","ltr");
+  for(const width of [360,390,768,1440]){
+    await page.setViewportSize({width,height:850});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.goto("/decisions");
+  await page.getByRole("button",{name:fa["Review latest revision"]}).click();
+  await expect(page.getByRole("heading",{name:fa["Decision analysis"],exact:true})).toBeVisible();
+  await expect(page.locator("textarea")).toHaveValue(payload.rationale);
+  await page.setViewportSize({width:360,height:812});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.goto("/simulation");
+  await page.getByRole("button",{name:fa.Details,exact:true}).first().click();
+  await expect(page.locator(".sim-plot").first()).toBeVisible();
+  await expect(page.locator(".sim-plot").first()).toHaveCSS("direction","ltr");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
 }

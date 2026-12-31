@@ -124,13 +124,13 @@ async function checkFinancingRecords(page:Page, headers: Record<string,string>) 
   const save=(kind:string,code:string,fields:Record<string,string>={},action="create",version=0)=>post({kind,action,version,values:{name:code,code,...fields}});
   const facility={principal:"10", currency:"USD", starts:"2026-01-01", maturity:"2026-12-31", drawn:"2026-02-01", state:"active", rate_type:"fixed", annual_rate:"5", frequency:"once"};
   expect((await save("facility","TEST-LOAN",facility)).status()).toBe(200);
-  const csv="code,name,facility,due,principal,interest,fee\nINST,Final,TEST-LOAN,2026-12-31,10,1,0\nEXCESS,Too much,TEST-LOAN,2026-12-31,1,0,0";
+  const csv="code,name,facility,due,principal,interest,fee\nINST,Final,TEST-LOAN,2026-12-31,۱۰,١,0\nEXCESS,Too much,TEST-LOAN,2026-12-31,1,0,0";
   const mapping=Object.fromEntries(csv.split("\n")[0].split(",").map((field,index)=>[field,index]));
   const preview=await (await post({kind:"installment",action:"preview",mapping},csv)).json();
   expect(preview).toMatchObject({valid:1,errors:[expect.stringContaining("exceeds facility principal")]});
   expect((await post({kind:"installment",action:"commit",mapping,confirmation:preview.confirmation},csv)).status()).toBe(200);
   const {history}=await (await post({action:"history",kind:"installment",code:"INST"})).json();
-  expect(history[0]).toMatchObject({action:"import",record:{sourceRow:2,batch:expect.any(String),values:{principal:"10"}}});
+  expect(history[0]).toMatchObject({action:"import",record:{sourceRow:2,batch:expect.any(String),values:{principal:"10",interest:"1"}},lineage:{principal:{input:"۱۰"}}});
   const fields={installment:"INST",paid:"2026-05-15",principal:"6",interest:"1",fee:"0"};
   const attempts=await Promise.all([save("repayment","ALLOC-A",fields),save("repayment","ALLOC-B",fields)]);
   expect(attempts.map(r=>r.status()).sort()).toEqual([200,400]);

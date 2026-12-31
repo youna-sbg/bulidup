@@ -1,10 +1,13 @@
+"use client";
+import { useText } from "@/i18n/provider";
 export function Hero({ title, description, label }: { title: string; description: string; label: string }) {
+  const tr = useText();
   return (
     <section className="hero">
       <div className="intro">
-        <div className="eyebrow">{label}</div>
-        <h1>{title}</h1>
-        <p>{description}</p>
+        <div className="eyebrow">{tr.ui(label)}</div>
+        <h1>{tr.ui(title)}</h1>
+        <p>{tr.ui(description)}</p>
       </div>
       <svg className="drawing" viewBox="0 0 420 270" fill="none" aria-hidden="true">
         <defs>

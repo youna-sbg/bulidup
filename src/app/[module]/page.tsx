@@ -1,3 +1,4 @@
+import { T } from "@/i18n/provider";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -18,9 +19,9 @@ export default async function ModulePage({ params }: Props) {
   const workspace = await currentWorkspace();
   return <Shell organization={workspace.name}>
     <Hero label="Module preview" title={entry.title} description={entry.description}/>
-    <div className="section-title"><h2>Planned capabilities</h2></div>
-    <p>These features are in development and unavailable in this build.</p>
+    <div className="section-title"><h2>{<T id={"Planned capabilities"}/>}</h2></div>
+    <p>{<T id={"These features are in development and unavailable in this build."}/>}</p>
     <ol>{entry.planned.map(name => <li key={name}>{name}</li>)}</ol>
-    <Link className="back" href="/"><ArrowLeft size={17}/>Back to overview</Link>
+    <Link className="back" href="/"><ArrowLeft size={17}/>{<T id={"Back to overview"}/>}</Link>
   </Shell>;
 }
