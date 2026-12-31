@@ -45,7 +45,14 @@ export const verification = pgTable("verification", {
 
 export const organization = pgTable("organization", {
   id: uuid().primaryKey().defaultRandom(), name: text().notNull(), ...stamps(),
-}, t => [check("organization_name", sql`length(trim(${t.name})) between 1 and 120`)]).enableRLS();
+  demoOwner:text("demo_owner").references(()=>user.id),
+  demoSeed:text("demo_seed"), retiredAt:time("demo_retired_at"), replaces:uuid("demo_replaces"),
+}, t => [
+  check("organization_name", sql`length(trim(${t.name})) between 1 and 120`),
+  check("demo_provenance",sql`(${t.demoOwner} is not null and ${t.demoSeed} is not null)
+    or (${t.demoOwner} is null and ${t.demoSeed} is null and ${t.retiredAt} is null and ${t.replaces} is null)`),
+  uniqueIndex("active_demo_owner").on(t.demoOwner).where(sql`${t.retiredAt} is null and ${t.demoOwner} is not null`),
+]).enableRLS();
 
 export const role = pgTable("role", { id: text().primaryKey(), ...stamps() });
 export const permission = pgTable("permission", { id: text().primaryKey(), ...stamps() });

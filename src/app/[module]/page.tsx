@@ -17,7 +17,7 @@ export default async function ModulePage({ params }: Props) {
   const entry = findModule((await params).module);
   if (!entry) notFound();
   const workspace = await currentWorkspace();
-  return <Shell organization={workspace.name}>
+  return <Shell organization={workspace.name} demo={workspace.demo}>
     <Hero label="Module preview" title={entry.title} description={entry.description}/>
     <div className="section-title"><h2>{<T id={"Planned capabilities"}/>}</h2></div>
     <p>{<T id={"These features are in development and unavailable in this build."}/>}</p>

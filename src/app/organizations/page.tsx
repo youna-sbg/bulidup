@@ -1,5 +1,7 @@
 import { T, Ui } from "@/i18n/provider";
-import { cookies } from "next/headers";
+import { DemoAction } from "@/components/demo/actions";
+import { demoEnabled } from "@/modules/demo/gate";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { authorized, choices, Denied, selection } from "@/server/auth/access";
 import { authOrigin } from "@/server/auth";
@@ -13,11 +15,11 @@ function failed(error: unknown): never {
 async function choose(form: FormData) {
   "use server";
   const id = String(form.get("id"));
-  await authorized(id, "workspace.read", async () => true).catch(failed);
+  const demo = await authorized(id, "workspace.read", async (_, ctx) => ctx.demo).catch(failed);
   (await cookies()).set(selection, id, {
     httpOnly: true, secure: authOrigin().startsWith("https:"), sameSite: "lax", path: "/",
   });
-  redirect("/");
+  redirect(demo ? "/demo-guide" : "/");
 }
 
 export default async function Organizations() {
@@ -27,9 +29,10 @@ export default async function Organizations() {
     {!list.length && <p>{<T id={"No active memberships. Contact an organization owner."}/>}</p>}
     <form action={choose}>
       {list.map(item => <button className="primary" key={item.orgId} name="id" value={item.orgId}>
-        {item.name} · {<Ui value={item.role}/>}
+        {item.demo && <b dir="ltr">DEMO · </b>}<bdi>{item.name}</bdi> · {<Ui value={item.role}/>}
       </button>)}
     </form>
+    {demoEnabled(await headers()) && !list.some(item=>item.demo) && <DemoAction/>}
     <Logout/>
   </main>;
 }

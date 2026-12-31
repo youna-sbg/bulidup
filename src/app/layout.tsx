@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@fontsource-variable/vazirmatn";
 import "./globals.css";
 import "./interaction.css";
+import "./demo.css";
 import { LanguageProvider } from "@/i18n/provider";
 import { language } from "@/server/language";
 

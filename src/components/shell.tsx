@@ -3,14 +3,14 @@ import { LanguageSwitch, Preferences, useText } from "@/i18n/provider";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, LayoutGrid, Menu, X } from "lucide-react";
+import { ChevronRight, LayoutGrid, BookOpen, Menu, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { findModule, modules } from "@/application/catalog";
 import { icons } from "./icons";
 
 import { Logout } from "./logout";
 
-export function Shell({ children, organization }: { children: ReactNode; organization: string }) {
+export function Shell({ children, organization, demo=false }: { children: ReactNode; organization: string; demo?: boolean }) {
   const tr = useText();
   const path = usePathname();
   const current = findModule(path.slice(1));
@@ -37,15 +37,17 @@ export function Shell({ children, organization }: { children: ReactNode; organiz
             const Icon = icons[entry.slug];
             return <Link key={entry.slug} href={"/" + entry.slug} aria-current={current === entry ? "page" : undefined} onClick={close}><Icon/>{tr.ui(entry.title)}</Link>;
           })}
+          <Link href="/demo-guide" aria-current={path==="/demo-guide"?"page":undefined} onClick={close}><BookOpen/>{tr.t("Learning center")}</Link>
         </nav>
         <footer><Preferences/></footer>
       </aside>
       <div className="workspace">
         <header>
           <Link className="org" href="/organizations" title={tr.t("Switch organization")}><bdi>{organization}</bdi></Link><ChevronRight size={15}/>
-          <strong>{tr.ui(current?.title ?? (path === "/" ? "Overview" : "Unavailable"))}</strong>
+          <strong>{tr.ui(current?.title ?? (path === "/" ? "Overview" : path==="/demo-guide"?"Learning center":"Unavailable"))}</strong>
           <LanguageSwitch/><Logout/>
         </header>
+        {demo && <div className="demo-ribbon"><b dir="ltr">DEMO</b><span>{tr.t("Synthetic records only. No real financial information.")}</span><Link href="/demo-guide">{tr.t("Learning center")}</Link></div>}
         <main id="main">{children}</main>
       </div>
     </div>

@@ -1,0 +1,3 @@
+code,name,basis,kind,item,destination,occurred,quantity
+PRACTICE-IN-1,Demo compass delivery,fact,receipt,PRACTICE-01,PORT,2026-01-01,30
+PRACTICE-IN-2,Demo map delivery,fact,receipt,PRACTICE-02,RIDGE,2026-01-01,50

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { execFileSync, fork } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createServer } from "node:net";
 import pg from "pg";
@@ -40,7 +40,22 @@ try {
   const applied=await admin.query("select created_at::text from drizzle.__drizzle_migrations order by id");
   assert.deepEqual(applied.rows.map(r=>r.created_at),entries.map(e=>String(e.when)));
   await admin.query(readFileSync("scripts/grants.sql", "utf8"));
-  if (process.argv.includes("--model-operations-only")) {
+  if (process.argv.includes("--demo-browser")) {
+    await admin.query(readFileSync("scripts/enable-demo.sql","utf8"));
+    // A second dev server needs its own Next build lock. Never copy credentials.
+    const site=join(root,"site");
+    for(const path of ["src","public","package.json","tsconfig.json","next.config.mjs"])
+      cpSync(resolve(path),join(site,path),{recursive:true});
+    execFileSync(process.execPath, ["node_modules/@playwright/test/cli.js","test","-c","playwright.demo.ts"],{
+      stdio:"inherit",env:{...process.env,DATABASE_URL:appUrl,DEMO_SITE:site,LAST_PIECE_DEMO:"true",
+        BETTER_AUTH_URL:"http://127.0.0.1:3227",BETTER_AUTH_SECRET:secret(),ASSISTANT_API_KEY:""},
+    });
+  } else if (process.argv.includes("--demo-only")) {
+    await admin.query(readFileSync("scripts/enable-demo.sql","utf8"));
+    execFileSync(process.execPath, ["node_modules/jest/bin/jest.js","--runInBand","--runTestsByPath","tests/unit/demo-db.test.ts"], {
+      stdio:"inherit",env:{...process.env,DATABASE_URL:appUrl,DEMO_TEST_ADMIN:adminUrl},
+    });
+  } else if (process.argv.includes("--model-operations-only")) {
     await (await import("../tests/model-operations-db.mjs")).verifyModelOperations(admin,runtime);
   } else if (process.argv.includes("--platform-only")) {
     execFileSync(process.execPath, ["node_modules/jest/bin/jest.js", "--runInBand", "--runTestsByPath", "tests/unit/platform-db.test.ts"], {

@@ -1,4 +1,5 @@
 import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -10,13 +11,37 @@ import { identity } from ".";
 export const selection = "last-piece-org";
 export type Transaction = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
 type Access = "workspace.read" | "organization.rename" | "invitations.read" | "model.write" | "simulation.write" | "decision.write";
-type Context = { orgId: string; userId: string; role: string; name: string };
+type Context = { orgId: string; userId: string; role: string; name: string; demo: boolean };
+
+// An atomic setup can call several application services before publishing its tenant.
+// Each service still checks its own permission on the same authenticated transaction.
+const unit = new AsyncLocalStorage<{tx:Transaction; actor:string; orgId:string}>();
+export async function provisionWorkspace<T>(
+  allocate:(tx:Transaction,actor:string)=>Promise<{orgId:string;fresh:boolean}>,
+  populate:(tx:Transaction,orgId:string)=>Promise<T>,
+) {
+  return scoped("", async (tx,actor)=>{
+    const {orgId,fresh}=await allocate(tx,actor);
+    await tx.execute(sql`select set_config('app.org',${orgId},true)`);
+    return unit.run({tx,actor,orgId},async()=>{
+      await authorized(orgId,"workspace.read",async (_,ctx)=>{
+        if(!ctx.demo || ctx.role!=="owner") throw new Denied(403);
+      });
+      return {orgId,fresh,result:fresh?await populate(tx,orgId):null};
+    });
+  });
+}
 
 export class Denied extends Error {
   constructor(public status: 401 | 403) { super("Access denied"); }
 }
 
 async function scoped<T>(orgId: string, operation: (tx: Transaction, actor: string) => Promise<T>, consistentSnapshot = false) {
+  const bound=unit.getStore();
+  if(bound){
+    if(bound.orgId!==orgId) throw new Denied(403);
+    return operation(bound.tx,bound.actor);
+  }
   const session = await identity();
   if (!session) throw new Denied(401);
   const actor = session.user.id;
@@ -26,7 +51,8 @@ async function scoped<T>(orgId: string, operation: (tx: Transaction, actor: stri
   }, consistentSnapshot ? { isolationLevel: "repeatable read" } : undefined);
 }
 
-const fields = { orgId: organization.id, role: membership.roleId, name: organization.name };
+const fields = { orgId: organization.id, role: membership.roleId, name: organization.name,
+  demo:sql<boolean>`${organization.demoOwner} is not null` };
 
 export function choices() {
   return scoped("", (tx, actor) => tx.select(fields).from(membership)

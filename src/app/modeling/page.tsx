@@ -6,5 +6,5 @@ export const metadata = { title:"Business Modeling" };
 
 export default async function ModelingPage() {
   const workspace = await currentWorkspace();
-  return <Shell organization={workspace.name}><Modeling key={workspace.orgId} org={workspace.orgId}/></Shell>;
+  return <Shell organization={workspace.name} demo={workspace.demo}><Modeling key={workspace.orgId} org={workspace.orgId}/></Shell>;
 }

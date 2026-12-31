@@ -10,7 +10,7 @@ import { Shell } from "@/components/shell";
 
 export default async function Overview() {
   const workspace = await currentWorkspace();
-  return <Shell organization={workspace.name}>
+  return <Shell organization={workspace.name} demo={workspace.demo}>
     <Hero label="Last Piece" title="Business Simulation & Decision Intelligence" description="Model your business, run scenarios and track actual performance alongside forecasts."/>
     <div className="section-title"><h2>{<T id={"Workspace modules"}/>}</h2><span>{<T id={"5 modules"}/>}</span></div>
     <div className="cards">

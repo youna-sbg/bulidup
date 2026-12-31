@@ -1,0 +1,85 @@
+import { expect,test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { fa } from "../../src/i18n/fa";
+
+test("local demo from registration to tour, exercises and isolated reset",async({page,baseURL},info)=>{
+  const errors:string[]=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  const post=(data:object,origin=baseURL!)=>page.request.post("/api/demo",{data,headers:{origin}});
+  const workspace=async()=> (await page.context().cookies()).find(c=>c.name==="last-piece-org")?.value;
+  expect((await post({action:"open"})).status()).toBe(401);
+  await page.goto("/login");
+  await page.getByText("Create account").click();
+  await page.locator('[name="name"]').fill("Tour Tester");
+  await page.locator('[name="email"]').fill(randomUUID()+"@example.test");
+  await page.locator('[name="password"]').fill(randomUUID());
+  await page.getByRole("button",{name:"Register",exact:true}).click();
+  await expect(page).toHaveURL("/organizations");
+  expect((await post({action:"open"},"https://example.test")).status()).toBe(403);
+  const personal=await page.locator("form button").first().getAttribute("value");
+  const call=page.waitForResponse(r=>r.url().endsWith("/api/demo"),{timeout:90000});
+  await page.getByRole("button",{name:"Create demo workspace"}).click();
+  const created=await call;
+  expect(created.status()).toBe(200);
+  await expect(page).toHaveURL("/demo-guide");
+  const orgId=await workspace();
+  expect(orgId).toBeTruthy();
+  await expect(page.locator(".demo-ribbon")).toContainText("DEMO");
+  await expect(page.locator(".guide-stats")).toContainText("1244");
+  await expect(page.locator(".guide-stats strong")).toHaveText(["1244","6","4"]);
+  await page.getByRole("button",{name:"Mark complete"}).click();
+  await page.getByRole("button",{name:"Next step"}).click();
+  await expect(page.locator("#lesson")).toHaveText("Simulation Engine");
+  await page.screenshot({path:info.outputPath("guide-en.png"),fullPage:true});
+  await page.getByRole("link",{name:"Open module"}).click();
+  await expect(page).toHaveURL("/simulation");
+  await expect(page.locator(".demo-ribbon")).toBeVisible();
+  await page.locator(".demo-ribbon a").click();
+  await expect(page.locator("#lesson")).toHaveText("Simulation Engine");
+  await page.locator("header button[lang=fa]").click();
+  await expect(page.locator("html")).toHaveAttribute("dir","rtl");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang","fa");
+  await expect(page.locator("#lesson")).toHaveText(fa["Simulation Engine"]);
+  for(const [step,title,url] of [[0,"Business Modeling","/modeling"],[2,"Business Intelligence",/\/bi\?.*run=/],
+    [3,"Risk & Decision Analysis","/decisions"],[4,"AI Decision Assistant","/assistant"]] as const){
+    await page.locator(".path button").nth(step).click();
+    await expect(page.locator("#lesson")).toHaveText(fa[title]);
+    await page.getByRole("link",{name:fa["Open module"]}).click();
+    await expect(page).toHaveURL(url);
+    await expect(page.locator("html")).toHaveAttribute("dir","rtl");
+    await page.locator(".demo-ribbon a").click();
+    await expect(page.locator("#lesson")).toHaveText(fa[title]);
+  }
+  await expect(page.getByText("قیمت را به ۱۳۲ دلار برسان.",{exact:true})).toBeVisible();
+  await page.locator(".path button").last().click();
+  await expect(page.locator("#lesson")).toHaveText(fa["Practice exercises"]);
+  for(const width of [360,390,768,1440]){
+    await page.setViewportSize({width,height:820});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    if(width===360)await page.screenshot({path:info.outputPath("guide-fa.png"),fullPage:true});
+  }
+  expect((await post({action:"reset",target:personal,confirm:"RESET "+personal})).status()).toBe(403);
+  expect((await post({action:"reset",target:orgId,confirm:""})).status()).toBe(400);
+  await page.locator(".demo-reset").click();
+  await expect(page.locator("dialog[open] .primary")).toBeDisabled();
+  await page.locator("dialog[open] input").fill("RESET");
+  const reset=page.waitForResponse(r=>r.url().endsWith("/api/demo"),{timeout:90000});
+  await page.locator("dialog[open] .primary").click();
+  const resetResponse=await reset;
+  expect(resetResponse.status()).toBe(200);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect.poll(workspace).not.toBe(orgId);
+  await expect(page.locator(".guide-stats")).toBeVisible();
+  await page.goto("/organizations");
+  await expect(page.locator("form button")).toHaveCount(2);
+  const next=await workspace();
+  expect(next).toBeTruthy();
+  await page.locator('button[value="'+next+'"]').click();
+  await expect(page).toHaveURL("/demo-guide");
+  await page.goto("/organizations");
+  await page.locator('button[value="'+personal+'"]').click();
+  await expect(page).toHaveURL("/");
+  await expect(page.locator(".demo-ribbon")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

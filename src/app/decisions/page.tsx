@@ -6,5 +6,5 @@ import { decisionLibrary } from "@/modules/decision/application/service";
 export const metadata={title:"Risk & Decision Analysis"};
 export default async function DecisionsPage() {
   const ctx=await currentWorkspace();
-  return <Shell organization={ctx.name}><DecisionWorkspace org={ctx.orgId} {...await decisionLibrary(ctx.orgId)}/></Shell>;
+  return <Shell organization={ctx.name} demo={ctx.demo}><DecisionWorkspace org={ctx.orgId} {...await decisionLibrary(ctx.orgId)}/></Shell>;
 }

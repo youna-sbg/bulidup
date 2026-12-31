@@ -8,13 +8,14 @@ import { savedInputs, Problem } from "@/modules/sim/application/service";
 import { engines } from "@/modules/sim/domain/engines";
 type Ticket={org:string;actor:string;id:string};
 
-export async function dispatch({org,actor,id}:Ticket) {
+export async function dispatch({org,actor,id}:Ticket, setup?:Transaction) {
   const token=randomUUID();
   const matches=and(eq(run.org,org),eq(run.id,id));
   const owned=and(matches,eq(run.lease,token),eq(run.status,"running"));
   const expires=sql`clock_timestamp()+interval '60 seconds'`;
   // Every short transaction re-enters the actor's forced RLS policies.
   function scoped<T>(fn:(tx:Transaction)=>Promise<T>) {
+    if(setup) return fn(setup);
     return getDb().transaction(async tx=>{
       await tx.execute(sql`select set_config('app.org',${org},true),set_config('app.actor',${actor},true),set_config('app.simulation_only','yes',true)`);
       return fn(tx);

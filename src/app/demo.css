@@ -1,0 +1,74 @@
+.demo-ribbon,.guide-line,.guide-files,.guide-cover,.guide-pager,.guide-stats {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.demo-ribbon {background:#fff4d9;border-block-end:1px solid #efddab;color:#70440d;font-size:13px;padding:7px 4.5%}
+.demo-ribbon b {background:#825109;color:white;letter-spacing:1px;font-size:11px;padding:3px 8px;border-radius:5px}
+.demo-ribbon span {flex:1 1 170px}
+.demo-ribbon a {text-decoration:underline;font-weight:650}
+.demo-start {border-block-start:1px solid var(--line);margin-block-start:20px;padding-block:18px 0;font-size:14px}
+.demo-start .primary,.demo-reset,.guide a,.guide button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-block-size:42px}
+.demo-start .primary {max-inline-size:340px;margin-block:12px;background:#126658}
+.guide {display:grid;gap:20px;font-size:15px;overflow-wrap:anywhere}
+.guide a {color:var(--blue);font-weight:600}
+.guide a:hover {text-decoration:underline}
+.guide-cover {background:#142b50;color:white;padding:clamp(20px,3vw,34px);border-radius:18px;justify-content:space-between;gap:24px}
+.guide-cover span {font-size:14px;color:#a4e8df;font-weight:600}
+.guide-cover h1 {font-size:clamp(25px,2.6vw,40px);margin-block:8px 10px}
+.guide-cover p {color:#dde7f9;font-size:14px}
+.guide-stats {color:#dde7f9;font-size:13px;flex-wrap:nowrap;gap:16px}
+.guide-stats div {border-inline-start:1px solid #566b8b;padding-inline-start:14px;flex:1 0 auto}
+.guide-stats strong {display:block;font-size:25px;color:white}
+.guide-body {display:grid;gap:20px;grid-template-columns:minmax(230px,29%) minmax(0,1fr);align-items:start}
+.guide-panel,.demo-dialog {border:1px solid var(--line);background:white;color:var(--ink);box-shadow:var(--lift);border-radius:16px;padding:clamp(16px,2.2vw,28px)}
+.guide-panel h2 {margin-block-end:12px}
+.guide-line {justify-content:space-between;color:var(--muted);font-size:14px}
+.path {padding:16px}
+.path h2 {font-size:17px;margin:0}
+.path progress {inline-size:100%;block-size:7px;accent-color:#107669;margin-block:14px}
+.path button {inline-size:100%;padding:9px;justify-content:flex-start;text-align:start;gap:10px;color:var(--muted);border-radius:9px;font-weight:550;font-size:14px;margin-block:2px}
+.path button:hover {background:#f1f5fc}
+.path button[aria-current] {background:#e7efff;color:#1947be}
+.path b,.guide-instruction b {inline-size:29px;block-size:29px;border:1px solid #d6e1ed;background:white;display:grid;place-items:center;border-radius:50%;font-size:12px;flex:none}
+.path button[aria-current] b {background:var(--blue);color:white}
+.lesson>.guide-line {color:var(--blue);font-weight:650;min-block-size:42px;margin-block-end:8px}
+.lesson h2 {font-size:clamp(22px,2vw,28px)}
+.lesson>p {padding-block-end:14px}
+.guide-instruction {display:flex;align-items:flex-start;gap:13px;border-block-start:1px solid #e6ebf4;padding-block:17px}
+.guide-instruction b {background:#e6f6f1;border:0;color:#116457;border-radius:8px}
+.guide-instruction p {color:var(--ink)}
+.guide-pager {margin-block-start:14px;padding-block-start:16px;border-block-start:1px solid var(--line);gap:8px}
+.guide-pager button,.guide-files a {padding:9px 12px;border:1px solid var(--line);border-radius:9px;color:var(--blue);font-size:14px;font-weight:600}
+.guide-pager button:disabled {opacity:.45}
+.guide-pager button[aria-pressed=true] {background:#dcf6ed;color:#065543}
+.guide-pager button:nth-child(3) {margin-inline-start:auto;background:var(--blue);color:white}
+.guide summary {font-weight:650;color:var(--ink)}
+.guide details {padding-block:10px;border-block-start:1px solid var(--line)}
+.guide summary svg {vertical-align:middle}
+.guide h3 {font-size:16px}
+.guide-files {margin-block:14px 20px}
+.guide dl>div {display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.guide dd {margin:0}
+.prompt-list>div {padding:12px;background:#f4f7fc;border-radius:10px;margin-block:10px;font-size:14px}
+.prompt-list [lang=fa] {font-family:"Vazirmatn Variable",Tahoma,sans-serif;margin-top:6px}
+.demo-reset {color:#a42c37}
+.demo-dialog {inline-size:min(420px,93vw);max-block-size:92dvh}
+.demo-dialog[open] {animation:enter var(--glide)}
+.demo-dialog::backdrop {background:#09193477}
+.demo-dialog code {display:block;font-size:12px;margin-block:10px;overflow-wrap:anywhere}
+.demo-dialog label {display:grid;gap:8px;margin-block-start:12px}
+.demo-dialog input {padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.demo-dialog .primary {background:#a32c39}
+@media(max-width:720px){
+ .guide {gap:12px}
+ .guide-body {grid-template-columns:minmax(0,1fr);gap:12px}
+ .guide-stats {inline-size:100%;gap:8px;font-size:12px}
+ .guide-stats div {flex:1 1 0;padding-inline-start:7px}
+ .guide-stats strong {font-size:20px}
+ .guide .path {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:12px}
+ .path .guide-line,.path progress {grid-column:1/-1}
+ .path button {font-size:12px;gap:6px;padding:6px}
+ .path b {inline-size:22px;block-size:22px}
+ .guide-pager button {font-size:13px;padding-inline:8px}
+ .guide-pager {gap:5px}
+ .guide-files a {inline-size:100%}
+ .demo-ribbon {gap:7px}
+ .demo-ribbon a {min-height:36px;display:flex;align-items:center}
+}

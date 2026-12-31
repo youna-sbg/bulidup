@@ -6,5 +6,5 @@ export const metadata = { title:"Simulation Engine" };
 
 export default async function SimulationPage() {
   const workspace=await currentWorkspace();
-  return <Shell organization={workspace.name}><Simulation key={workspace.orgId} org={workspace.orgId}/></Shell>;
+  return <Shell organization={workspace.name} demo={workspace.demo}><Simulation key={workspace.orgId} org={workspace.orgId}/></Shell>;
 }
